@@ -1,7 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { apiFetch } from "../api/client.js";
+import HouseholdRsvp from "./HouseholdRsvp.jsx";
 import "./EventPage.css";
+
+const invitationDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+const malaysiaTime = new Intl.DateTimeFormat("en-MY", {
+  hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kuala_Lumpur",
+});
+
+function formatTimeRange(session) {
+  const start = malaysiaTime.format(new Date(session.start_at));
+  const end = malaysiaTime.format(new Date(session.end_at));
+  return `${start}–${end} (Malaysia time)`;
+}
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
@@ -28,7 +40,7 @@ function formatIsoToLocal(iso) {
 
 function formatSessionLabel(s) {
   const name = s?.name || `Session #${s?.id}`;
-  const time = s?.start_at ? formatIsoToLocal(s.start_at) : "";
+  const time = s?.start_at && s?.end_at ? formatTimeRange(s) : s?.start_at ? formatIsoToLocal(s.start_at) : "";
   const loc = s?.location ? ` @ ${s.location}` : "";
   return time ? `${name} (${time}${loc})` : `${name}${loc}`;
 }
@@ -70,9 +82,7 @@ export default function EventPage() {
     sectionRefs.current[idx] = el;
   };
   const [countdown, setCountdown] = useState({ days: "--", hours: "--", minutes: "--", seconds: "--" });
-  const snapTimeout = useRef(null);
   const snapAnimation = useRef(null);
-  const isSnapping = useRef(false);
   const roses = useMemo(
     () =>
       Array.from({ length: 16 }, (_, i) => ({
@@ -108,7 +118,6 @@ export default function EventPage() {
   const sliderSectionRef = useRef(null);
   const sliderThird = useRef(0);
   const sliderInteracting = useRef(false);
-  const sliderAutoRaf = useRef(null);
 
   // RSVP states (match your backend validation)
   const [form, setForm] = useState({
@@ -118,7 +127,6 @@ export default function EventPage() {
     phone: "",
     session_id: "", // optional, string for <select>
     remarks: "", // optional
-    invite_code: "", // optional (future)
     allow_public_share: false,
   });
 
@@ -163,13 +171,6 @@ export default function EventPage() {
     if (slug) load();
     return () => controller.abort();
   }, [slug]);
-
-  useEffect(() => {
-    // If declined, clear session_id so we don't send it accidentally
-    if (form.attendance_status === "declined" && form.session_id) {
-      setForm((prev) => ({ ...prev, session_id: "" }));
-    }
-  }, [form.attendance_status]); // intentionally only depend on attendance_status
 
   useEffect(() => {
     // no-op: reserved for future global listeners
@@ -293,9 +294,7 @@ export default function EventPage() {
       el.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };
-  }, []);
-
-  // auto-scroll disabled; drag only
+  }, [loveImages.length]);
 
   useEffect(() => {
     if (!contentVisible) return;
@@ -337,24 +336,17 @@ export default function EventPage() {
   };
 
 
-  useEffect(() => {
-    if (!contentVisible) return;
+  useEffect(() => () => {
+    if (snapAnimation.current) cancelAnimationFrame(snapAnimation.current);
+  }, []);
 
-    const handleScroll = () => {
-      // Auto snap disabled
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      if (snapTimeout.current) clearTimeout(snapTimeout.current);
-      if (snapAnimation.current) cancelAnimationFrame(snapAnimation.current);
-    };
-  }, [contentVisible, sectionRefs]);
+  const sessions = useMemo(() => event?.sessions ?? [], [event]);
+  const eventSession = sessions.length === 1 && sessions[0].start_at && sessions[0].end_at ? sessions[0] : null;
+  const countdownTarget = eventSession?.start_at || event?.event_date;
 
   useEffect(() => {
-    if (!event?.event_date) return;
-    const target = new Date(event.event_date);
+    if (!countdownTarget) return;
+    const target = new Date(countdownTarget);
 
     const updateCountdown = () => {
       const now = new Date();
@@ -378,10 +370,7 @@ export default function EventPage() {
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
-  }, [event?.event_date, contentVisible]);
-
-
-  const sessions = useMemo(() => event?.sessions ?? [], [event]);
+  }, [countdownTarget]);
 
   const isRsvpClosed = useMemo(() => {
     return isAfterDeadlineSGT(event?.rsvp_deadline);
@@ -402,7 +391,6 @@ export default function EventPage() {
 
     if (String(form.phone || "").length > 50) errs.phone = "Phone is too long";
     if (String(form.remarks || "").length > 1000) errs.remarks = "Remarks is too long";
-    if (String(form.invite_code || "").length > 50) errs.invite_code = "Invite code is too long";
 
     return errs;
   }, [form]);
@@ -415,6 +403,7 @@ export default function EventPage() {
     setSubmitErr("");
     setForm((prev) => ({ ...prev,
       [name]: type === "checkbox" ? checked : value,
+      ...(name === "attendance_status" && value === "declined" ? { session_id: "" } : {}),
     }));
   }
 
@@ -425,7 +414,6 @@ export default function EventPage() {
       email: String(form.email || "").trim() || null,
       phone: String(form.phone || "").trim() || null,
       remarks: String(form.remarks || "").trim() || null,
-      invite_code: String(form.invite_code || "").trim() || null,
     };
 
     if (form.attendance_status !== "declined" && form.session_id) {
@@ -477,7 +465,6 @@ export default function EventPage() {
         email: "",
         phone: "",
         remarks: "",
-        invite_code: "",
         allow_public_share: false,
         // keep session_id selection
       }));
@@ -492,20 +479,15 @@ export default function EventPage() {
     setLookupMsg("");
     const key = String(lookupKey || "").trim();
     if (!key) {
-      setLookupMsg("Enter your email, phone, or invite code.");
+      setLookupMsg("Enter your email address or phone number.");
       return;
     }
 
     setLookupLoading(true);
     try {
-      // Decide param type:
-      // - contains "@" => email
-      // - starts with + or has lots of digits => phone
-      // - otherwise invite_code
       const params = new URLSearchParams();
       if (key.includes("@")) params.set("email", key);
-      else if (/^\+?\d[\d\s-]{6,}$/.test(key)) params.set("phone", key.replace(/\s+/g, ""));
-      else params.set("invite_code", key);
+      else params.set("phone", key.replace(/\s+/g, ""));
 
       const res = await apiFetch(`/public/events/${encodeURIComponent(slug)}/rsvp?` + params.toString());
 
@@ -529,7 +511,6 @@ export default function EventPage() {
         email: d.email ?? "",
         phone: d.phone ?? "",
         remarks: d.remarks ?? "",
-        invite_code: d.invite_code ?? prev.invite_code ?? "",
         session_id: d.session_id ? String(d.session_id) : "",
       }));
 
@@ -587,7 +568,8 @@ export default function EventPage() {
           <p className="muted overlay-sub">
             Tap the envelope to reveal the details and confirm your attendance.
           </p>
-          <div className={`envelope-photo ${envelopeOpened ? "open" : ""}`} onClick={onOpenEnvelope} aria-label="Envelope invitation" />
+          <button type="button" className={`envelope-photo ${envelopeOpened ? "open" : ""}`}
+            onClick={onOpenEnvelope} aria-label="Open wedding invitation" />
         </div>
       </div>
 
@@ -595,9 +577,7 @@ export default function EventPage() {
         <div className="page-sections">
           <section className="full-section slider-section" ref={sliderSectionRef}>
             <div className="slider-head">
-              <p className="eyebrow">A growing toolkit for creative developers</p>
-              <h2 className="section-title">Memories to play with</h2>
-              <p className="muted">Drag these to explore the mood.</p>
+              <h2 className="section-title">Our memories</h2>
             </div>
             <div className="love-preview">
               <img className="love-preview__img" src={activeImage} alt="Preview" loading="lazy" />
@@ -636,15 +616,30 @@ export default function EventPage() {
               <div className="hero__title-wrap">
                 <h1 className="hero__title">{event?.title || "Event"}</h1>
                 {event?.welcome_message ? <p className="muted">{event.welcome_message}</p> : null}
+                {event?.private_rsvp && (
+                  <div>
+                    <button type="button" className="btn secondary"
+                      onClick={() => sectionRefs.current[2]?.scrollIntoView({ behavior: "smooth" })}>
+                      Go to RSVP
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="info-grid">
                 {event?.event_date ? (
                   <div className="info-item">
                     <span className="label">Date</span>
-                    <span className="value">{event.event_date}</span>
+                    <span className="value">{invitationDate.format(new Date(event.event_date))}</span>
                   </div>
                 ) : null}
+
+                {eventSession && (
+                  <div className="info-item">
+                    <span className="label">Time</span>
+                    <span className="value">{formatTimeRange(eventSession)}</span>
+                  </div>
+                )}
 
                 {event?.venue_name ? (
                   <div className="info-item">
@@ -655,12 +650,12 @@ export default function EventPage() {
 
                 {event?.venue_address ? (
                   <div className="info-item">
-                    <span className="label">Address</span>
+                    <span className="label">{event?.venue_name ? "Address" : "Venue"}</span>
                     <span className="value">
                       {event.venue_address}{" "}
                       {event?.venue_map_url ? (
                         <a href={event.venue_map_url} target="_blank" rel="noreferrer" className="link">
-                          · Map
+                          · Open in Google Maps
                         </a>
                       ) : null}
                     </span>
@@ -670,7 +665,7 @@ export default function EventPage() {
                 {event?.rsvp_deadline ? (
                   <div className="info-item">
                     <span className="label">RSVP deadline (GMT+8)</span>
-                    <span className="value">{event.rsvp_deadline}</span>
+                    <span className="value">{invitationDate.format(new Date(event.rsvp_deadline))}</span>
                   </div>
                 ) : null}
               </div>
@@ -697,7 +692,7 @@ export default function EventPage() {
             </header>
           </section>
 
-          <section className="full-section" ref={setSectionRef(1)}>
+          {!eventSession && <section className="full-section" ref={setSectionRef(1)}>
             <div className="surface section-stack">
               <div className="section-head">
                 <p className="eyebrow">Schedule</p>
@@ -723,10 +718,17 @@ export default function EventPage() {
                 <p className="muted">Schedule details will be announced soon.</p>
               )}
             </div>
-          </section>
+          </section>}
 
-          <section className="full-section" ref={setSectionRef(2)}>
+          <section className="full-section rsvp-section" ref={setSectionRef(2)}>
             <div className="surface form-panel">
+              {event?.private_rsvp ? (
+                <>
+                  <h3 className="section-title">RSVP</h3>
+                  <HouseholdRsvp slug={slug} closed={event.rsvp_closed} />
+                </>
+              ) : event ? (
+              <>
               <div className="panel-head">
                 <div>
                   <p className="eyebrow">RSVP</p>
@@ -752,7 +754,7 @@ export default function EventPage() {
                 <input
                   value={lookupKey}
                   onChange={(e) => setLookupKey(e.target.value)}
-                  placeholder="Enter email / phone / invite code"
+                  placeholder="Enter email or phone"
                   className="input"
                   disabled={isRsvpClosed}
                 />
@@ -883,6 +885,10 @@ export default function EventPage() {
               </button>
             </form>
           </div>
+              </>
+              ) : (
+                <p className="muted">{loading ? "Loading RSVP…" : "RSVP is unavailable."}</p>
+              )}
             </div>
           </section>
         </div>

@@ -1,0 +1,482 @@
+.wedding-stars {
+  background: var(--paper);
+  color: var(--wine);
+}
+
+.wedding-stars__stage > canvas { display: none; }
+
+.wedding-stars__fallback {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  text-align: center;
+  font: 400 clamp(1.35rem, 4vw, 2.2rem)/1.2 var(--display);
+}
+
+.wedding-stars__fallback p { margin: 0; }
+
+.wedding-stars__fallback img {
+  width: min(70vw, 320px);
+  height: auto;
+  border-radius: var(--photo-radius);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wedding-stars[data-animated="true"] { height: 700svh; }
+
+  .wedding-stars[data-animated="true"] .wedding-stars__stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+
+  .wedding-stars[data-animated="true"] .wedding-stars__stage > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .wedding-stars[data-animated="true"] .wedding-stars__fallback {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.wedding-stars__gallery-hold { display: none; }
+
+.wedding-stars[data-animated="true"][data-has-photos="false"] { height: 530svh; }
+.wedding-stars[data-animated="true"][data-has-photos="false"] .wedding-stars__gallery-hold { display: none; }
+
+@media (max-width: 650px) and (prefers-reduced-motion: no-preference) {
+  .wedding-stars[data-animated="true"] {
+    --sphere-scroll-room: 45svh;
+    position: relative;
+    height: calc(700svh + var(--sphere-scroll-room));
+  }
+
+  .wedding-stars[data-animated="true"] .wedding-stars__gallery-hold {
+    display: block;
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--sphere-scroll-room);
+    pointer-events: none;
+  }
+}
+
+@media (any-hover: hover) {
+  .wedding-stars__stage > canvas { cursor: grab; }
+  .wedding-stars__stage > canvas[data-dragging] { cursor: grabbing; }
+}
+
+.wedding-stars__sphere,
+.wedding-stars__phone-sphere { display: none; }
+.wedding-stars__photo-dialog { pointer-events: auto; }
+
+.wedding-stars__sphere-track,
+.wedding-stars__photo-dialog {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Touch can leave keyboard-style focus on the modal control or its opener. */
+.wedding-invitation .wedding-stars__sphere[data-pointer-input] :focus:not(.wedding-stars__spin) {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wedding-stars[data-animated="true"] .wedding-stars__gallery {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .wedding-stars[data-photos="hidden"] .wedding-stars__gallery,
+  .wedding-stars__sphere:not([data-painted]) .wedding-stars__sphere-track {
+    opacity: 0;
+  }
+
+  .wedding-stars:not([data-photos="visible"]) .wedding-stars__spin {
+    visibility: hidden;
+  }
+
+  .wedding-stars[data-animated="true"] .wedding-stars__sphere {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .wedding-stars__sphere-track {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(100%, var(--sphere-drag-size, 0px));
+    height: min(100%, var(--sphere-drag-size, 0px));
+    transform: translate(-50%, -50%);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+
+  .wedding-stars__spin {
+    position: absolute;
+    top: min(calc(50% + var(--sphere-drag-size, 0px) / 2 + 12px), calc(100% - 58px));
+    left: 50%;
+    z-index: 1;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid rgb(151 74 85 / .26);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--wine);
+    font: 500 0.875rem/1 var(--body);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .wedding-stars__spin span { font-size: 1.125rem; }
+
+  .wedding-stars__spin:is(:hover, :active) {
+    background: #f4e7e2;
+    border-color: rgb(151 74 85 / .46);
+  }
+
+  .wedding-stars[data-photos="visible"] :is(.wedding-stars__sphere-track, .wedding-stars__spin) {
+    pointer-events: auto;
+  }
+
+  .wedding-stars__sphere[data-phone-renderer] .wedding-stars__phone-sphere {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  /* The canvas is the picture; the real buttons remain available to keyboard and assistive technology. */
+  .wedding-stars__sphere[data-phone-renderer] .wedding-stars__sphere-item {
+    width: 1px;
+    height: 1px;
+    transform: none !important;
+    clip-path: inset(50%);
+    overflow: hidden;
+    will-change: auto;
+    pointer-events: none;
+  }
+
+  .wedding-stars__sphere-track:focus-visible {
+    outline: 2px solid #a97079;
+    outline-offset: -2px;
+    border-radius: 50%;
+  }
+
+  .wedding-stars__sphere-track[data-dragging="true"],
+  .wedding-stars__sphere-track[data-dragging="true"] .wedding-stars__photo {
+    cursor: grabbing;
+  }
+
+  .wedding-stars__sphere-item {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max-content;
+    will-change: transform;
+  }
+
+  .wedding-stars__sphere-item .wedding-stars__photo {
+    cursor: zoom-in;
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .wedding-stars__sphere-item .wedding-stars__photo:focus-visible {
+    outline: 2px solid var(--wine);
+    outline-offset: 6px;
+  }
+
+  .wedding-stars__sphere-item .wedding-stars__photo img {
+    width: auto;
+    height: auto;
+    max-width: clamp(48px, 8vw, 100px);
+    max-height: clamp(65px, 11vw, 125px);
+  }
+
+  .wedding-stars__photo {
+    --petal-light: #efd3ce;
+    --petal-deep: #dca5a9;
+    --petal-mid: #e8bfc0;
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px;
+    background: rgb(187 92 101 / .15);
+    border: 1px solid rgb(151 74 85 / .35);
+    border-radius: 12px;
+    box-shadow: 0 10px 24px rgb(65 35 40 / .10);
+  }
+
+  .wedding-stars__photo::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgb(191 153 115 / .38);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+
+  .wedding-stars__blossoms {
+    position: absolute;
+    top: -19px;
+    left: -19px;
+    width: 48px;
+    height: 48px;
+    pointer-events: none;
+  }
+
+  .wedding-stars__blossoms--opposite {
+    top: auto;
+    left: auto;
+    right: -19px;
+    bottom: -19px;
+    transform: rotate(180deg);
+  }
+
+  .wedding-stars__blossoms::before {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 7px;
+    width: 23px;
+    height: 37px;
+    border-left: 1px solid rgb(126 83 72 / .48);
+    border-radius: 60% 0 0 0;
+    transform: rotate(30deg);
+  }
+
+  .wedding-stars__blossoms i {
+    position: absolute;
+    left: 6px;
+    top: 10px;
+    width: 19px;
+    height: 19px;
+    opacity: .85;
+    background:
+      radial-gradient(circle at 50% 50%, #b48a55 0 8%, transparent 10%),
+      radial-gradient(ellipse at 50% 22%, var(--petal-light) 0 23%, transparent 26%),
+      radial-gradient(ellipse at 78% 43%, var(--petal-deep) 0 23%, transparent 26%),
+      radial-gradient(ellipse at 67% 77%, var(--petal-mid) 0 23%, transparent 26%),
+      radial-gradient(ellipse at 32% 77%, var(--petal-deep) 0 23%, transparent 26%),
+      radial-gradient(ellipse at 22% 43%, var(--petal-light) 0 23%, transparent 26%);
+    filter: drop-shadow(0 1px 1px rgb(110 51 64 / .10));
+  }
+
+  .wedding-stars__blossoms i:nth-child(2) {
+    left: 27px;
+    top: 3px;
+    width: 13px;
+    height: 13px;
+    transform: rotate(24deg);
+  }
+
+  .wedding-stars__blossoms i:nth-child(3) {
+    left: 0;
+    top: 32px;
+    width: 11px;
+    height: 11px;
+    transform: rotate(-18deg);
+  }
+
+  .wedding-stars__blossoms::after {
+    content: "";
+    position: absolute;
+    left: 15px;
+    top: 29px;
+    width: 9px;
+    height: 5px;
+    border-radius: 0 90% 0 90%;
+    background: rgb(136 151 117 / .45);
+    transform: rotate(-25deg);
+  }
+
+  .wedding-stars__photo[data-frame="rose"] {
+    --petal-light: #f1dfe1;
+    --petal-deep: #ca8f9d;
+    --petal-mid: #e0b2bc;
+    background: rgb(204 136 150 / .11);
+    border-color: rgb(178 102 123 / .30);
+    border-radius: 14px 9px;
+  }
+
+  .wedding-stars__photo[data-frame="rose"]::before {
+    border-color: rgb(178 102 123 / .18);
+    border-radius: 10px 5px;
+  }
+
+  .wedding-stars__photo[data-frame="rose"] .wedding-stars__blossoms {
+    left: auto;
+    right: -19px;
+    transform: scaleX(-1);
+  }
+
+  .wedding-stars__photo[data-frame="rose"] .wedding-stars__blossoms--opposite {
+    left: -19px;
+    right: auto;
+    transform: scaleY(-1);
+  }
+
+  .wedding-stars__photo[data-frame="parchment"] {
+    --petal-light: #eed6c7;
+    --petal-deep: #ba8588;
+    --petal-mid: #d7a6a2;
+    background: rgb(246 235 215 / .68);
+    border-color: rgb(181 152 114 / .34);
+    border-bottom: 2px solid rgb(156 79 86 / .32);
+    box-shadow: 0 7px 18px rgb(111 78 55 / .08);
+  }
+
+  .wedding-stars__photo[data-frame="parchment"]::before {
+    border: 0;
+    border-left: 1px solid rgb(181 152 114 / .25);
+    border-right: 1px solid rgb(181 152 114 / .25);
+  }
+
+  .wedding-stars__photo[data-frame="parchment"] .wedding-stars__blossoms {
+    top: -21px;
+    left: -21px;
+    transform: rotate(-12deg) scale(1.2);
+  }
+
+  .wedding-stars__photo[data-frame="parchment"] .wedding-stars__blossoms--opposite {
+    display: none;
+  }
+
+  .wedding-stars__photo[data-frame="garland"] {
+    --petal-light: #f6e5dd;
+    --petal-deep: #dcaaa7;
+    --petal-mid: #edcbc0;
+    background: rgb(255 250 241 / .70);
+    border-color: rgb(176 128 119 / .24);
+    border-radius: 10px;
+  }
+
+  .wedding-stars__photo[data-frame="garland"]::before {
+    inset: 2px;
+    border-color: rgb(193 149 132 / .19);
+  }
+
+  .wedding-stars__photo[data-frame="garland"] .wedding-stars__blossoms {
+    top: -31px;
+    left: 50%;
+    transform: translateX(-50%) rotate(58deg) scale(.85);
+  }
+
+  .wedding-stars__photo[data-frame="garland"] .wedding-stars__blossoms--opposite {
+    top: auto;
+    left: auto;
+    right: 50%;
+    bottom: -31px;
+    transform: translateX(50%) rotate(238deg) scale(.85);
+  }
+
+  .wedding-stars__photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 5px;
+    object-fit: contain;
+  }
+}
+
+@media (max-width: 600px) {
+  .wedding-stars__photo { padding: 6px; }
+  .wedding-stars__photo::before { inset: 3px; }
+}
+
+@media (max-width: 600px) {
+  .wedding-stars__sphere-item .wedding-stars__photo { padding: 4px; }
+  .wedding-stars__sphere-item .wedding-stars__blossoms { scale: .65; }
+
+  .wedding-stars__sphere-item .wedding-stars__blossoms i { filter: none; }
+}
+
+.wedding-stars__preview-window {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wedding-stars__preview-rail {
+  display: flex;
+  height: 100%;
+}
+
+.wedding-stars__preview-slide {
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  flex: 0 0 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wedding-stars__preview-slide:first-child { margin-left: -100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wedding-stars__sphere[data-still="true"] { display: block; }
+
+  .wedding-stars__still-gallery {
+    max-width: 760px;
+    margin-inline: auto;
+    padding: 0 16px 32px;
+  }
+
+  .wedding-stars__still-gallery summary {
+    width: fit-content;
+    margin-inline: auto;
+    padding: 9px 16px;
+    border: 1px solid rgb(151 74 85 / .35);
+    border-radius: 24px;
+    cursor: pointer;
+  }
+
+  .wedding-stars__still-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr));
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .wedding-stars__still-grid button {
+    display: block;
+    width: 100%;
+    padding: 4px;
+    border: 1px solid rgb(151 74 85 / .28);
+    border-radius: 10px;
+    background: rgb(187 92 101 / .12);
+    cursor: zoom-in;
+  }
+
+  .wedding-stars__still-grid img {
+    display: block;
+    width: 100%;
+    height: 100px;
+    border-radius: 5px;
+    object-fit: contain;
+  }
+}

@@ -326,6 +326,12 @@
   gap: 16px;
 }
 
+.rsvp-section {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
 .panel-head {
   display: flex;
   align-items: center;
@@ -345,6 +351,8 @@
 
 .envelope-photo {
   width: 100%;
+  border: 0;
+  padding: 0;
   aspect-ratio: 800 / 533;
   border-radius: 12px;
   background: none;
@@ -463,6 +471,20 @@
   display: grid;
   gap: 16px;
 }
+
+.shared-rsvp__phone-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 480px) {
+  .shared-rsvp__phone-fields {
+    grid-template-columns: minmax(138px, .8fr) minmax(0, 1fr);
+  }
+}
+
+.shared-rsvp__phone-error { grid-column: 1 / -1; }
 
 .grid-2 {
   display: grid;
