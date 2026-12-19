@@ -1,0 +1,290 @@
+.guestbook-garden .wedding-header__inner,
+.wedding-wrap.garden-content {
+  width: min(100% - 32px, 1600px);
+}
+
+.guestbook-garden .wedding-header { background: transparent; border: 0; position: static; }
+.guestbook-garden .wedding-header__inner { position: relative; padding-inline: 12px; }
+.guestbook-garden h1 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  color: var(--wine);
+  font: 400 clamp(28px, 3vw, 42px)/1.1 var(--display);
+  white-space: nowrap;
+}
+.garden-link-short { display: none; }
+.garden-view {
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+  height: clamp(min(48vw, 768px), 100svh - 146px, min(62.5vw, 1000px));
+  min-height: min(560px, 74svh);
+  border-radius: 18px;
+  background: #e8ddca;
+  box-shadow: 0 8px 24px #5a332217, 0 0 0 1px #6d47282e;
+  overflow: hidden;
+}
+.garden-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+.garden-scroll::-webkit-scrollbar { display: none; }
+.wish-garden {
+  position: relative;
+  isolation: isolate;
+  width: calc(max(100cqw, 160cqh, 850px) * var(--zoom));
+  height: calc(max(100cqh, 531.25px) * var(--zoom));
+  container-type: inline-size;
+  cursor: crosshair;
+  user-select: none;
+  touch-action: manipulation;
+}
+.wish-garden__scenery,
+.wish-garden__scenery img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+.wish-garden__scenery i {
+  position: absolute;
+  top: -3%;
+  width: calc(.65% / var(--garden-scale));
+  aspect-ratio: 1 / .65;
+  border-radius: 90% 25% 85% 20%;
+  background: linear-gradient(130deg, #fff4ef, #f8aeb6 74%, #e99098);
+  animation: garden-petal linear infinite;
+}
+@keyframes garden-petal {
+  0% { top: -3%; transform: translateX(0) rotate(0); }
+  28% { transform: translateX(6cqw) rotate(160deg) rotateX(62deg); }
+  55% { transform: translateX(3cqw) rotate(260deg) rotateX(-30deg); }
+  80% { opacity: 1; }
+  100% { top: 99%; transform: translateX(10cqw) rotate(420deg) rotateX(120deg); opacity: 0; }
+}
+
+.wish-garden__guest,
+.wish-garden__player {
+  position: absolute;
+  display: grid;
+  width: calc(var(--size) / var(--garden-scale));
+  aspect-ratio: 160 / 208;
+  place-items: center;
+  transform: translate(-50%, -96%);
+}
+.wish-garden__guest {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wish-garden__guest .wish-avatar,
+.wish-garden__player .wish-avatar {
+  filter: drop-shadow(2px 4px 3px #76472d40);
+  pointer-events: none;
+}
+.wish-garden__guest:is(:hover, :focus-visible, [aria-expanded="true"]) .wish-avatar {
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #ffa640);
+}
+.wish-garden__player { pointer-events: none; }
+.wish-garden__player::before, .garden-target {
+  position: absolute;
+  width: 80%;
+  height: 15%;
+  bottom: -3%;
+  border-radius: 50%;
+  border: 2px solid #fff7cc;
+  background: #f9c15466;
+  box-shadow: 0 0 9px #ffb527, inset 0 0 5px #fffbda;
+  content: "";
+}
+.garden-target {
+  bottom: auto;
+  width: calc(4% / var(--garden-scale));
+  height: calc(2.4% / var(--garden-scale));
+  pointer-events: none;
+  animation: garden-mark .85s ease-out infinite;
+}
+@keyframes garden-mark {
+  from { transform: translate(-50%, -50%) scale(.45); }
+  to { transform: translate(-50%, -50%) scale(1.3); opacity: .12; }
+}
+.wish-garden__you {
+  position: absolute;
+  bottom: 100%;
+  padding: 2px 10px;
+  border: 1px solid #ffe2af;
+  border-radius: 24px;
+  background: #652c3b;
+  color: #fff7e7;
+  font-size: clamp(11px, 1cqw, 15px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wish-garden__bubble {
+  position: absolute;
+  z-index: 1100;
+  width: min(17rem, 100vw - 96px);
+  padding: 4px 14px 14px;
+  border: 1px solid #cea694;
+  border-radius: 16px;
+  background: #fffaf1;
+  box-shadow: 0 5px 18px #45212c2b;
+  color: var(--ink);
+  font-size: .9rem;
+  cursor: auto;
+  user-select: text;
+}
+.wish-garden__bubble::after {
+  position: absolute;
+  content: "";
+  bottom: -7px;
+  left: var(--tip);
+  width: 12px;
+  height: 12px;
+  border: solid #cea694;
+  border-width: 0 1px 1px 0;
+  background: #fffaf1;
+  transform: translateX(-50%) rotate(45deg);
+}
+.wish-garden__bubble[data-below]::after {
+  bottom: auto;
+  top: -7px;
+  transform: translateX(-50%) rotate(225deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wish-garden__bubble { animation: wish-appear 180ms ease-out; }
+}
+@keyframes wish-appear { from { opacity: 0; } to { opacity: 1; } }
+.wish-garden__bubble-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--wine);
+}
+
+.wish-garden__bubble-heading strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wish-garden__bubble-heading button {
+  flex: 0 0 44px;
+  min-height: 44px;
+  margin: -4px -10px -1px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wine);
+  font: 500 1.25rem/1 var(--body);
+  cursor: pointer;
+}
+
+.wish-garden__bubble blockquote {
+  max-height: min(5.6rem, 9cqw);
+  margin: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+}
+
+.wish-garden__announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.garden-tools {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: grid;
+  background: #fffaf1f5;
+  color: var(--wine);
+  box-shadow: 0 3px 12px #562b2040;
+  border-radius: 22px;
+}
+.garden-tools button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font: 500 24px/1 var(--body);
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.garden-tools button:hover:enabled { background: var(--blush); }
+.garden-card__footer {
+  padding: 12px 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.garden-card__footer p { margin: 0; color: var(--quiet); font-size: .9rem; }
+.garden-card__footer .garden-count { color: var(--wine); font-weight: 650; white-space: nowrap; }
+.garden-card__pages { display: flex; gap: 8px; flex-shrink: 0; }
+.garden-card__pages button {
+  min-height: 44px;
+  padding: 7px 16px;
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  background: var(--mat);
+  color: var(--wine);
+  font: 650 .875rem/1.25 var(--body);
+  cursor: pointer;
+}
+.garden-card__pages button:last-child { color: white; background: var(--wine); border-color: var(--wine); }
+.garden-card__pages button:disabled, .garden-tools button:disabled { opacity: .45; cursor: default; }
+
+@media (max-width: 850px) {
+  .garden-view { height: min(800px, 100svh - 190px); min-height: 390px; }
+  .guestbook-garden h1 {
+    position: static;
+    transform: none;
+    margin-right: auto;
+    margin-left: 15px;
+    padding-left: 15px;
+    border-left: 1px solid #652c3b33;
+  }
+  .garden-link-long { display: none; }
+  .garden-link-short { display: inline; }
+  .garden-card__footer { flex-direction: column; text-align: center; text-wrap: balance; }
+}
+@media (max-width: 540px) {
+  .guestbook-garden .wedding-header__inner, .wedding-wrap.garden-content { width: calc(100% - 16px); }
+  .guestbook-garden .wedding-header__inner { padding-inline: 4px; }
+  .guestbook-garden .wedding-wordmark { font-size: 22px; }
+  .guestbook-garden h1 { font-size: clamp(17px, 5.4vw, 25px); margin-left: 7px; padding-left: 7px; }
+  .guestbook-garden .wedding-nav { gap: 8px; }
+  .guestbook-garden .wedding-nav :is(button, a) { font-size: .75rem; padding-inline: 0; }
+  .garden-tools { right: 8px; top: 8px; }
+  .garden-view { border-radius: 12px; }
+  .garden-card__footer p { font-size: .8125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wish-garden__scenery i, .garden-target { display: none; }
+}

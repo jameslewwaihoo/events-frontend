@@ -1,0 +1,133 @@
+.wish-avatar {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.public-wish { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; container-type: inline-size; }
+
+.wish-format {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wish-format button {
+  min-height: 44px;
+  padding: 7px 14px;
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--mat);
+  color: var(--wine);
+  font: 650 .875rem/1.25 var(--body);
+  cursor: pointer;
+}
+
+.wish-format button[aria-pressed="true"] {
+  border-color: var(--wine);
+  background: var(--wine);
+  color: #fffaf1;
+}
+
+.wish-format button:disabled { opacity: .65; cursor: default; }
+
+.wish-avatar-editor {
+  display: grid;
+  grid-template-columns: minmax(108px, 138px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--field-radius);
+  background: #fcf6ed;
+}
+
+.wish-avatar-editor__portrait {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  aspect-ratio: 1 / 1.25;
+  place-items: center;
+  padding: 5px;
+  border: 1px solid #d6b8ad;
+  border-radius: 9px;
+  background:
+    radial-gradient(circle at 19% 27%, #fff1d8 0 1px, transparent 3px),
+    radial-gradient(circle at 84% 48%, #fff4e0 0 1px, transparent 3px),
+    radial-gradient(ellipse at 48% 35%, #fff0e2 0%, transparent 68%),
+    linear-gradient(145deg, #e9d8eb, #f4d4d5 60%, #f3c5ca);
+}
+
+.wish-avatar-editor__portrait::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 73%;
+  height: 9%;
+  bottom: 4%;
+  border: 1px solid #e7b4bf;
+  border-radius: 50%;
+  background: linear-gradient(#f9dbe0, #efb9c9);
+  box-shadow: 0 4px 0 #d89dab, 0 6px 10px #70435533;
+}
+
+.wish-avatar-editor__portrait .wish-avatar { width: 94%; z-index: 1; }
+
+.wish-avatar-editor__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12rem, 45%)), 1fr));
+  gap: 8px;
+}
+
+.wish-avatar-editor__options .input { min-width: 0; padding-inline: 8px; }
+.wish-avatar-editor__styles { grid-column: 1 / -1; }
+.wish-avatar-editor__styles button { flex: 1; }
+.wish-avatar-editor__options .field:last-child { grid-column: 1 / -1; }
+.wish-avatar-editor__shuffle { margin-top: 10px; }
+.wish-avatar-editor__shuffle button {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: .8rem;
+  padding-inline: 4px;
+}
+.wish-avatar-editor__shuffle button:hover { background: #f9e1dc; border-color: var(--wine); }
+.wish-avatar-editor__shuffle button:active { transform: translateY(1px); }
+
+.wish-hair { grid-column: 1 / -1; min-width: 0; }
+.wish-hair__choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.wish-hair button {
+  display: grid;
+  justify-items: center;
+  height: 60px;
+  padding: 3px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--control-line);
+  border-radius: 10px;
+  background: var(--mat);
+  cursor: pointer;
+}
+.wish-hair button .wish-avatar { width: 76px; max-width: none; }
+.wish-hair button:is(:hover, :focus-visible) { border-color: var(--wine); }
+.wish-hair button[aria-pressed="true"] {
+  background: #f9e1dc;
+  border-color: var(--wine);
+  box-shadow: inset 0 0 0 1px var(--wine);
+}
+.wish-hair button:disabled { cursor: default; opacity: .7; }
+
+@container (max-width: 435px) {
+  .wish-avatar-editor { grid-template-columns: minmax(0, 1fr); }
+  .wish-avatar-editor__portrait { width: min(100%, 126px); justify-self: center; }
+  .wish-avatar-editor__options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wish-avatar-editor__options .field { min-width: 0; }
+  .wish-avatar-editor__shuffle button { flex: 1; }
+}

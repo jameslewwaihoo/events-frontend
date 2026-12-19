@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { apiFetch } from "../api/client.js";
 import HalalMealField from "./HalalMealField.jsx";
+import PublicWishField from "./PublicWishField.jsx";
 import RsvpConfirmation from "./RsvpConfirmation.jsx";
 import { translate } from "./weddingLanguage.js";
 
@@ -17,11 +18,14 @@ const mobileFormats = {
   },
 };
 
-export default function SharedRsvp({ slug, language, closed, seatLimit }) {
+export default function SharedRsvp({ avatarsEnabled, slug, language, closed, seatLimit, showRemarks, showPublicWish, offersWhatsappReceipt }) {
   const t = (text) => translate(language, text);
   const [attendance, setAttendance] = useState("");
   const [contactMethod, setContactMethod] = useState("phone");
   const [phoneCountry, setPhoneCountry] = useState("60");
+  const [whatsappReceipt, setWhatsappReceipt] = useState(false);
+  const [publicWish, setPublicWish] = useState("");
+  const [wishAvatar, setWishAvatar] = useState(null);
   const [saving, setSaving] = useState(false);
   const [reply, setReply] = useState(null);
   const [error, setError] = useState(null);
@@ -29,6 +33,7 @@ export default function SharedRsvp({ slug, language, closed, seatLimit }) {
   const mobileFormat = mobileFormats[phoneCountry];
   const invalidMobile = error?.code === "invalid_mobile";
   const contactRequired = attendance !== "declined";
+  const phoneRequired = contactRequired || whatsappReceipt;
 
   function updateMobileNumber(event) {
     const input = event.currentTarget;
@@ -62,7 +67,7 @@ export default function SharedRsvp({ slug, language, closed, seatLimit }) {
     }
     fields.delete("contact_method");
     const contact = fields.get("contact").trim();
-    if (contactMethod === "phone" && (contactRequired || contact) && !mobileFormat.pattern.test(contact)) {
+    if (contactMethod === "phone" && (phoneRequired || contact) && !mobileFormat.pattern.test(contact)) {
       setError({ code: "invalid_mobile" });
       event.currentTarget.elements.namedItem("contact").focus();
       return;
@@ -75,7 +80,12 @@ export default function SharedRsvp({ slug, language, closed, seatLimit }) {
       const response = await apiFetch(`/public/events/${encodeURIComponent(slug)}/household-rsvp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(fields)),
+        body: JSON.stringify({
+          ...Object.fromEntries(fields),
+          ...(avatarsEnabled && showPublicWish && publicWish.trim() && wishAvatar ? { avatar: wishAvatar } : {}),
+          receipt_language: language ?? "en",
+          whatsapp_receipt: Boolean(offersWhatsappReceipt && contactMethod === "phone" && whatsappReceipt),
+        }),
       });
       if (response.status === 429) {
         setError({ code: "rate_limit" });
@@ -93,7 +103,7 @@ export default function SharedRsvp({ slug, language, closed, seatLimit }) {
 
   if (closed || error?.code === "closed") return <p className="alert warning">{t("The RSVP deadline has passed.")}</p>;
 
-  if (reply) return <RsvpConfirmation reply={reply} language={language} />;
+  if (reply) return <RsvpConfirmation reply={reply} language={language} slug={slug} />;
 
   const messages = {
     duplicate_contact: "An RSVP has already been submitted with this phone number or email. Reply to the person who sent this invitation to request a change.",
@@ -126,7 +136,7 @@ export default function SharedRsvp({ slug, language, closed, seatLimit }) {
           {[["phone", "Phone number"], ["email", "Email"]].map(([value, label]) => (
             <label key={value}>
               <input type="radio" name="contact_method" value={value} checked={contactMethod === value}
-                onChange={() => { setContactMethod(value); setError(null); }} />
+                onChange={() => { setContactMethod(value); setWhatsappReceipt(false); setError(null); }} />
               <span>{t(label)}</span>
             </label>
           ))}
@@ -145,7 +155,7 @@ export default function SharedRsvp({ slug, language, closed, seatLimit }) {
           <label className="field">
             <span className="field__label">{t("Mobile number")}</span>
             <input className="input" name="contact" type="tel" autoComplete="tel-national" inputMode="numeric"
-              placeholder={mobileFormat.example} maxLength="32" required={contactRequired} disabled={saving}
+              placeholder={mobileFormat.example} maxLength="32" required={phoneRequired} disabled={saving}
               aria-invalid={invalidMobile || undefined} aria-describedby={invalidMobile ? phoneErrorId : undefined}
               onChange={updateMobileNumber} />
           </label>
@@ -160,6 +170,13 @@ export default function SharedRsvp({ slug, language, closed, seatLimit }) {
             placeholder="name@example.com" maxLength="255" required={contactRequired} disabled={saving} onChange={() => setError(null)} />
         </label>
       )}
+      {offersWhatsappReceipt && contactMethod === "phone" && (
+        <label className="rsvp-receipt-choice">
+          <input type="checkbox" checked={whatsappReceipt} disabled={saving}
+            onChange={(event) => { setWhatsappReceipt(event.target.checked); setError(null); }} />
+          <span>{t("Send me an RSVP confirmation on WhatsApp")}</span>
+        </label>
+      )}
       {attendance === "attending" && (
         <label className="field">
           <span className="field__label">{t("How many guests are attending?")}</span>
@@ -168,10 +185,12 @@ export default function SharedRsvp({ slug, language, closed, seatLimit }) {
         </label>
       )}
       {attendance === "attending" && <HalalMealField language={language} disabled={saving} />}
-      <label className="field">
+      {showPublicWish && <PublicWishField avatarsEnabled={avatarsEnabled} t={t} disabled={saving} value={publicWish} avatar={wishAvatar}
+        onChange={(event) => setPublicWish(event.target.value)} onAvatarChange={setWishAvatar} />}
+      {showRemarks && <label className="field">
         <span className="field__label">{t("Message for the couple (optional)")}</span>
         <textarea className="input textarea" name="remarks" rows="2" maxLength="1000" disabled={saving} />
-      </label>
+      </label>}
       {error && !invalidMobile && <p className="alert danger" role="alert">{errorMessage}</p>}
       <div className="household-action">
         <button className="btn primary" type="submit" disabled={saving || !attendance}>{t(saving ? "Saving…" : "Send RSVP")}</button>

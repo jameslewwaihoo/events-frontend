@@ -1,11 +1,13 @@
 import { translate } from "./weddingLanguage.js";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { apiFetch } from "../api/client.js";
 import HouseholdRsvp from "./HouseholdRsvp.jsx";
 import WeddingStarReveal from "./WeddingStarReveal.jsx";
 import WeddingPhotos from "./WeddingPhotos.jsx";
 import { weddingCalendar } from "./weddingCalendar.js";
 import { remainingWeddingSeconds, secondsPerDay } from "./weddingCountdown.js";
+import useWeddingLanguage from "./useWeddingLanguage.js";
 import "./WeddingInvitation.css";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
@@ -14,6 +16,7 @@ const timeFormat = new Intl.DateTimeFormat("en-MY", {
 });
 
 const chineseDate = new Intl.DateTimeFormat("zh-CN", { dateStyle: "long", timeZone: "UTC" });
+const canonMelodyStart = 12;
 
 function formatDate(date, language) {
   return (language === "zh" ? chineseDate : dateFormat).format(new Date(date));
@@ -109,21 +112,17 @@ function getMotionPreference() {
 
 export default function WeddingInvitation({ slug }) {
   const reducedMotion = useSyncExternalStore(subscribeToMotionPreference, getMotionPreference);
-  const [language, setLanguage] = useState(() => {
-    try { return localStorage.getItem("wedding-language") === "zh" ? "zh" : "en"; }
-    catch { return "en"; }
-  });
+  const [language, setLanguage] = useWeddingLanguage();
+  const { hash } = useLocation();
+  const invitationToken = new URLSearchParams(hash.slice(1)).get("invite");
+  const guestbookLocation = { invitationToken };
+  const guestbookPath = `/e/${slug}/guestbook`;
   const t = (text) => translate(language, text);
-  useEffect(() => {
-    const previous = document.documentElement.lang;
-    document.documentElement.lang = language === "zh" ? "zh-Hans" : "en";
-    try { localStorage.setItem("wedding-language", language); } catch { /* Storage is optional. */ }
-    return () => { document.documentElement.lang = previous; };
-  }, [language]);
 
   const [event, setEvent] = useState(null);
   const [error, setError] = useState("");
   const musicPlayer = useRef(null);
+  const rsvpCard = useRef(null);
   const musicAutoplayAttempted = useRef(false);
   const musicGesturePending = useRef(true);
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -132,12 +131,16 @@ export default function WeddingInvitation({ slug }) {
   const musicCredit = event?.music_credits?.[language];
   const musicAction = t(musicPlaying ? "Pause music" : "Play music");
   const loading = !event && !error;
+  const showWishes = event?.show_wishes_in_navigation === true;
   const cover = event?.photos?.cover;
   const romPhotos = event?.photos?.rom;
 
   const playMusic = useCallback((src, autoplay = false) => {
     const audio = musicPlayer.current;
-    if (audio.getAttribute("src") !== src || audio.error) audio.src = src;
+    if (audio.getAttribute("src") !== src || audio.error) {
+      audio.src = src;
+      if (src.endsWith("/music/library-31")) audio.currentTime = canonMelodyStart;
+    }
 
     audio.play().catch((reason) => {
       if (reason.name === "AbortError" || (autoplay && reason.name === "NotAllowedError")) return;
@@ -208,6 +211,56 @@ export default function WeddingInvitation({ slug }) {
     };
   }, [slug]);
 
+  useEffect(() => {
+    const card = rsvpCard.current;
+    const viewport = window.visualViewport;
+    if (!card || !viewport || !window.matchMedia("(any-pointer: coarse)").matches) return;
+
+    const header = card.closest(".wedding-invitation").querySelector(".wedding-header");
+    let restingHeight = viewport.height;
+    let timer;
+
+    function focusedField() {
+      const field = document.activeElement;
+      return card.contains(field) && field.matches('input:not([type="radio"]), textarea') ? field : null;
+    }
+
+    function keepFieldVisible() {
+      const field = focusedField();
+      if (!field || Math.abs(viewport.scale - 1) > .01) return;
+      const uncoveredHeight = Math.max(restingHeight, window.innerHeight);
+      if (uncoveredHeight - viewport.height < 100) return;
+
+      const top = Math.max(viewport.offsetTop, header.getBoundingClientRect().bottom) + 12;
+      const bottom = viewport.offsetTop + viewport.height - 12;
+      if (bottom <= top) return;
+
+      const bounds = field.getBoundingClientRect();
+      const scroll = bounds.top < top || bounds.height > bottom - top
+        ? bounds.top - top
+        : Math.max(0, bounds.bottom - bottom);
+      if (Math.abs(scroll) > 1) window.scrollBy({ top: scroll, behavior: "instant" });
+    }
+
+    function checkAfterKeyboardMoves() {
+      clearTimeout(timer);
+      if (focusedField()) {
+        // Let the browser finish its own keyboard resize and focus scroll first.
+        timer = setTimeout(keepFieldVisible, 150);
+      } else if (Math.abs(viewport.scale - 1) <= .01) {
+        restingHeight = viewport.height;
+      }
+    }
+
+    card.addEventListener("focusin", checkAfterKeyboardMoves);
+    viewport.addEventListener("resize", checkAfterKeyboardMoves);
+    return () => {
+      clearTimeout(timer);
+      card.removeEventListener("focusin", checkAfterKeyboardMoves);
+      viewport.removeEventListener("resize", checkAfterKeyboardMoves);
+    };
+  }, [event]);
+
   const eventTitle = event?.title ?? "James & Poh Yee";
   useEffect(() => {
     document.title = `${eventTitle} | ${translate(language, "Wedding Invitation")}`;
@@ -264,7 +317,7 @@ export default function WeddingInvitation({ slug }) {
   }
 
   return (
-    <div className="wedding-invitation">
+    <div className="wedding-invitation wedding-invitation--main">
       <header className="wedding-header">
         <div className="wedding-wrap wedding-header__inner">
           <button type="button" className="wedding-wordmark" onClick={() => goTo("invite-home")} aria-label={t("James and Poh Yee, back to top")}>J<span>&</span>P</button>
@@ -272,6 +325,7 @@ export default function WeddingInvitation({ slug }) {
             <button type="button" disabled={!event} onClick={() => goTo("invite-details")}>{t("Details")}</button>
             {Boolean(romPhotos?.length) && <button type="button" onClick={() => goTo("invite-photos")}>{t("Photos")}</button>}
             <button type="button" className="wedding-nav__reply" disabled={!event} onClick={() => goTo("invite-rsvp")}>{t("RSVP")} <span className="wedding-arrow wedding-arrow--external" aria-hidden="true" /></button>
+            {showWishes && <Link className="wedding-nav__wishes" to={guestbookPath} state={guestbookLocation}>{t("Wishes")}</Link>}
             {track && <button type="button" className="wedding-music" aria-label={musicAction} title={musicAction} onClick={toggleMusic}>
               <span aria-hidden="true">{musicPlaying ? "Ⅱ" : "♪"}</span>
             </button>}
@@ -304,9 +358,12 @@ export default function WeddingInvitation({ slug }) {
             {loading && <p className="wedding-hero__message">{t("Loading your invitation…")}</p>}
             {error && <p className="alert danger" role="alert">{t(error)}</p>}
             {event && (
-              <button type="button" className="btn primary wedding-hero__reply" onClick={() => goTo("invite-rsvp")}>
-                {t("RSVP")} <span className="wedding-arrow wedding-arrow--down" aria-hidden="true" />
-              </button>
+              <div className="wedding-hero__actions">
+                <button type="button" className="btn primary wedding-hero__reply" onClick={() => goTo("invite-rsvp")}>
+                  {t("RSVP")} <span className="wedding-arrow wedding-arrow--down" aria-hidden="true" />
+                </button>
+                <Link className="wedding-guestbook-link" to={guestbookPath} state={guestbookLocation}>{t("Guestbook")}</Link>
+              </div>
             )}
           </div>
           {(loading || cover) && (
@@ -335,7 +392,7 @@ export default function WeddingInvitation({ slug }) {
                     <dt>{t("When")}</dt>
                     <dd>
                       {weddingDate && <strong>{weddingDate}</strong>}
-                      {sessions.map((session) => <span key={session.id}>{sessions.length > 1 ? `${session.name} · ` : ""}{formatTime(session, language)} ({t("Malaysia time")})</span>)}
+                      {sessions.map((session) => <span key={session.id}>{sessions.length > 1 ? `${session.name} · ` : ""}{formatTime(session, language)}</span>)}
                       {sessions.length > 0 && <button type="button" className="wedding-calendar-download" onClick={downloadCalendar}>{t("Add to calendar")} <span className="wedding-arrow wedding-arrow--down" aria-hidden="true" /></button>}
                     </dd>
                   </div>
@@ -355,12 +412,22 @@ export default function WeddingInvitation({ slug }) {
               <div className="wedding-wrap wedding-reply__inner">
                 <div className="wedding-reply__copy">
                   <h2 id="invite-rsvp-title">{t("RSVP")}</h2>
-                  {deadline && <p>{language === "zh" ? <>请于 <strong>{deadline}</strong>（马来西亚时间）前回覆。</> : <>Please reply by <strong>{deadline}</strong> (Malaysia time).</>}</p>}
+                  {deadline && <p>{language === "zh" ? <>请于 <strong>{deadline}</strong> 前回覆。</> : <>Please reply by <strong>{deadline}</strong>.</>}</p>}
                 </div>
-                <div className="wedding-reply__card">
-                  {event.private_rsvp ? <HouseholdRsvp language={language} slug={slug} closed={event.rsvp_closed} sharedSeatLimit={event.shared_rsvp_seat_limit} /> : <p>{t("RSVP is currently unavailable.")}</p>}
+                <div ref={rsvpCard} className="wedding-reply__card">
+                  {event.private_rsvp ? <HouseholdRsvp language={language} slug={slug} closed={event.rsvp_closed}
+                    sharedSeatLimit={event.shared_rsvp_seat_limit} offersWhatsappReceipt={event.offers_whatsapp_receipt}
+                    showRemarks={false} avatarsEnabled={event.avatars_enabled} showPublicWish /> : <p>{t("RSVP is currently unavailable.")}</p>}
                 </div>
               </div>
+            </section>
+
+            <section className="wedding-wrap wedding-guestbook-callout" aria-labelledby="invite-guestbook-title">
+              <div>
+                <h2 id="invite-guestbook-title">{t("A message for the couple")}</h2>
+                <p>{t("Read the wishes our guests shared with their RSVPs.")}</p>
+              </div>
+              <Link className="btn primary" to={guestbookPath} state={guestbookLocation}>{t("Read the wishes")}</Link>
             </section>
 
             {Boolean(romPhotos?.length) && (

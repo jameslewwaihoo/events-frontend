@@ -116,7 +116,7 @@ export default function WeddingStarReveal({ weddingDate, startsAt, language, red
     return () => clearInterval(timer);
   }, [start]);
 
-  const canAnimate = !reducedMotion && Boolean(date && countdown);
+  const canAnimate = !reducedMotion && Boolean(date);
 
   useLayoutEffect(() => {
     const scene = sceneRef.current;
@@ -165,12 +165,15 @@ export default function WeddingStarReveal({ weddingDate, startsAt, language, red
         ...textPoints([date.split("|")[0]], 195, 212, 232, 34),
         ...(date.includes("|") ? textPoints([date.split("|")[1]], 195, 293, 230, 80) : []),
       ]),
-      sample([
+    ];
+    // A date-only invitation can still show the story through the calendar.
+    if (days !== null) {
+      chapters.push(sample([
         ...linePoints(countdownAccents),
         ...textPoints([String(days)], 195, 225, 215, 112),
         ...textPoints([language === "zh" ? "天后举行婚礼" : days === 1 ? "Day left" : "Days left"], 195, 318, 228, 43),
-      ]),
-    ];
+      ]));
+    }
 
     const particleCharacters = language === "zh" ? weddingCharacters : ["L", "O", "V", "E", "❤️"];
     const glyphs = new Map([burgundy, rose].map((color) => [
@@ -289,8 +292,7 @@ export default function WeddingStarReveal({ weddingDate, startsAt, language, red
       const toCenterY = toCouple ? 268 : 260;
       const drift = Math.sin(Math.PI * progress) * Math.min(width, height) * .10;
       const scattered = index === 0 ? 1 - progress : index >= chapters.length ? (index === chapters.length ? progress : 1) : 0;
-      // Prepare the next section during the countdown, not while earlier
-      // stories are competing with photo downloads and image decoding.
+      // Prepare the gallery during the last available story chapter.
       if (hasPhotos && !photosPrepared && index >= chapters.length - 1) {
         photosPrepared = true;
         setPhotosReady(true);
@@ -413,7 +415,7 @@ export default function WeddingStarReveal({ weddingDate, startsAt, language, red
 
       canvas.style.removeProperty("opacity");
     };
-  }, [date, countdown, days, language, canAnimate, ceremonyCaption, hasPhotos]);
+  }, [date, days, language, canAnimate, ceremonyCaption, hasPhotos]);
 
   return (
     <section ref={sceneRef} className="wedding-stars" data-has-photos={hasPhotos} data-photos={photoPhase}

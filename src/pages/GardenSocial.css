@@ -1,0 +1,141 @@
+.garden-presence, .garden-social {
+  position: absolute;
+  color: var(--wine);
+  font-size: .875rem;
+  font-weight: 650;
+}
+.garden-presence { left: 14px; top: 14px; z-index: 2; }
+.garden-social { bottom: 10px; left: 50%; transform: translateX(-50%); }
+.garden-presence button, .garden-social button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 12px;
+  min-height: 44px;
+  background: none;
+}
+.garden-presence button:disabled, .garden-social button:disabled { cursor: default; }
+.garden-emotes, .live-panel, .garden-presence .presence-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 30px;
+  border: 1px solid #f1d9c3;
+  background: #fffaf1f7;
+  box-shadow: 0 4px 15px #562b2026;
+}
+.garden-presence .presence-count { padding-inline: 15px; }
+.presence-count i, .garden-online-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #279860;
+  box-shadow: 0 0 0 3px #2f9d6520;
+}
+.presence-count:disabled i { background: #b48d58; }
+.wish-garden__you { display: flex; align-items: center; gap: 6px; }
+.wish-garden__you .garden-online-dot { background: #65ee99; }
+.live-name > span { overflow: hidden; text-overflow: ellipsis; }
+.live-name {
+  position: absolute;
+  bottom: 98%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 125px;
+  white-space: nowrap;
+  overflow: hidden;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #fffaf1f2;
+  box-shadow: 0 1px 5px #46202c26;
+  color: #463033;
+  font: 650 .75rem/1.4 var(--body);
+}
+.live-visitor[aria-pressed="true"] .live-name { box-shadow: 0 0 0 2px var(--wine); }
+.live-panel { position: absolute; border-radius: 16px; padding: 8px; }
+.garden-people, .garden-phrases {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: min(220px, 75vw);
+}
+.garden-people {
+  margin-top: 6px;
+  max-height: min(350px, 55cqh);
+  overflow: auto;
+}
+.garden-people button {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.garden-people .wish-avatar { flex: none; width: 32px; }
+.garden-people a { border-top: 1px solid var(--line); padding: 12px; color: inherit; text-align: center; }
+.garden-phrases, .garden-recipient { bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); }
+.garden-recipient {
+  display: block;
+  width: min(280px, 85vw);
+  padding: 4px 6px 4px 16px;
+  line-height: 44px;
+  overflow-wrap: anywhere;
+}
+.garden-recipient button { float: right; font-size: 20px; }
+.garden-recipient p { font-weight: 450; line-height: 1.5; max-height: 6rem; overflow: auto; margin: 0 6px 10px 0; }
+.garden-phrases strong { text-align: center; padding: 8px; overflow-wrap: anywhere; }
+.garden-emotes { padding: 3px 6px; gap: 3px; }
+.garden-emotes button { font-size: 22px; width: 44px; border-radius: 50%; padding: 0; }
+.garden-emotes button:disabled { opacity: .6; }
+.garden-social button:is([aria-expanded="true"], :hover:enabled), .garden-presence button:hover:enabled {
+  background: var(--blush);
+}
+.live-reaction {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: 168px;
+  bottom: calc(100% + 28px);
+  pointer-events: none;
+  background: #fffaf1;
+  border-radius: 15px;
+  color: var(--wine);
+  font: 650 .9rem/1.35 var(--body);
+  padding: 8px 12px;
+  text-align: center;
+  box-shadow: 0 3px 14px #582e3436;
+  overflow-wrap: anywhere;
+}
+.live-reaction span { font-size: 29px; }
+.live-reaction i { position: absolute; top: 0; right: -4px; color: #dc4e78; }
+.wish-garden [data-action].live-visitor, .wish-garden__player[data-action] { z-index: 1050 !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .live-reaction { animation: live-greeting 3.4s ease both; }
+  .live-reaction span { animation: live-cheer .55s ease-in-out alternate 5; }
+  .live-reaction i { animation: live-love 1s ease-out 3; }
+}
+@keyframes live-greeting {
+  0%, 100% { opacity: 0; transform: translateY(5px); }
+  8%, 92% { opacity: 1; transform: translateY(0); }
+}
+@keyframes live-cheer {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(15deg); }
+}
+@keyframes live-love {
+  from { transform: translateY(10px); }
+  to { transform: translateY(-32px) scale(1.6); opacity: 0; }
+}
+@media (max-width: 540px) {
+  .garden-presence { top: 8px; left: 8px; }
+  .garden-social { bottom: 5px; }
+  .garden-presence .presence-count { font-size: .8rem; padding-inline: 10px; }
+}

@@ -1,0 +1,189 @@
+.wedding-invitation.guestbook-page {
+  min-height: 100svh;
+  background: radial-gradient(ellipse 44rem 29rem at 50% 6rem, #f2e3e0, transparent), var(--paper);
+}
+
+.guestbook-wordmark {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.wedding-wrap.guestbook-content {
+  max-width: 68rem;
+  padding-block: clamp(42px, 6vw, 76px) var(--section-space);
+}
+
+.guestbook-heading { text-align: center; }
+.guestbook-heading p {
+  margin: 0 0 12px;
+  color: var(--wine);
+  font-size: .875rem;
+  font-weight: 650;
+  letter-spacing: .12em;
+}
+
+.guestbook-heading h1 {
+  max-width: 16ch;
+  margin: 0 auto;
+  color: var(--wine);
+  font: 400 clamp(36px, 6vw, 76px)/1.08 var(--display);
+  text-wrap: balance;
+}
+
+.guestbook-heading__ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: clamp(16px, 3vw, 28px);
+  color: #a46671;
+  font-size: .875rem;
+  line-height: 1;
+}
+
+.guestbook-heading__ornament::before,
+.guestbook-heading__ornament::after {
+  content: "";
+  width: 34px;
+  height: 1px;
+  background: #ccadb0;
+}
+
+.guestbook-room-link { gap: .45em; margin-top: 10px; }
+
+.guestbook-status {
+  width: min(100%, 30rem);
+  margin: clamp(24px, 4vw, 40px) auto 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--mat);
+  color: var(--quiet);
+  text-align: center;
+}
+
+.guestbook-notes {
+  --note-gap: clamp(14px, 2vw, 24px);
+  --columns: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--note-gap);
+  margin: clamp(24px, 4vw, 40px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guestbook-note-slot {
+  display: flex;
+  flex-basis: calc((100% - (var(--columns) - 1) * var(--note-gap)) / var(--columns));
+  justify-content: center;
+  min-width: 0;
+}
+
+.guestbook-note-slot:is(:only-child, [data-featured]) {
+  flex-basis: 100%;
+}
+
+.guestbook-note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(24px, 3.5vw, 36px);
+  border: 1px solid #dcc4c0;
+  border-radius: 8px;
+  background: #fffcf6;
+  box-shadow: 0 12px 30px #421d2a0c;
+  overflow-wrap: anywhere;
+}
+
+.guestbook-note::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid #ead9d3;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.guestbook-note-slot[data-featured] .guestbook-note {
+  border-color: #b58488;
+  background: #fff6f2;
+}
+
+.guestbook-note-slot:is(:only-child, [data-featured]) .guestbook-note {
+  align-items: center;
+  max-width: 42rem;
+  padding-block: clamp(28px, 4vw, 44px);
+}
+
+.guestbook-note__quote {
+  display: grid;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding-top: 14px;
+  border-radius: 50%;
+  background: var(--blush);
+  color: #8a495a;
+  font: 400 2.5rem/.9 var(--display);
+}
+
+.guestbook-note blockquote {
+  flex: 1;
+  max-width: 100%;
+  margin: 14px 0 22px;
+  font: 400 clamp(1.125rem, 2vw, 1.375rem)/1.5 var(--display);
+  white-space: pre-wrap;
+}
+
+.guestbook-note-slot:is(:only-child, [data-featured]) blockquote {
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
+}
+
+.guestbook-note figcaption {
+  display: grid;
+  gap: 3px;
+  max-width: 100%;
+  color: var(--wine);
+  font-size: .9375rem;
+  font-weight: 700;
+}
+
+.guestbook-note figcaption::before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  margin-bottom: 7px;
+  background: #bc9397;
+}
+
+.guestbook-note-slot:is(:only-child, [data-featured]) figcaption {
+  text-align: center;
+}
+
+.guestbook-note-slot:is(:only-child, [data-featured]) figcaption::before {
+  justify-self: center;
+}
+
+.guestbook-note time {
+  color: var(--quiet);
+  font-size: .8125rem;
+  font-weight: 400;
+}
+
+.guestbook-error { margin: 0 0 12px; color: #932739; }
+
+@media (max-width: 900px) {
+  .guestbook-notes { --columns: 2; }
+}
+
+@media (max-width: 560px) {
+  .guestbook-notes { --columns: 1; }
+}

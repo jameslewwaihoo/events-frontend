@@ -12,7 +12,7 @@ const malaysiaTime = new Intl.DateTimeFormat("en-MY", {
 function formatTimeRange(session) {
   const start = malaysiaTime.format(new Date(session.start_at));
   const end = malaysiaTime.format(new Date(session.end_at));
-  return `${start}–${end} (Malaysia time)`;
+  return `${start}–${end}`;
 }
 
 function isValidEmail(email) {
@@ -664,7 +664,7 @@ export default function EventPage() {
 
                 {event?.rsvp_deadline ? (
                   <div className="info-item">
-                    <span className="label">RSVP deadline (GMT+8)</span>
+                    <span className="label">RSVP deadline</span>
                     <span className="value">{invitationDate.format(new Date(event.rsvp_deadline))}</span>
                   </div>
                 ) : null}
@@ -743,7 +743,7 @@ export default function EventPage() {
           {submitErr ? <div className="alert danger">{submitErr}</div> : null}
           {isRsvpClosed ? (
             <div className="alert warning">
-              RSVP is closed. (Deadline was <b>{event?.rsvp_deadline}</b>, GMT+8)
+              RSVP is closed. The deadline was <b>{event?.rsvp_deadline}</b>.
             </div>
           ) : null}
 

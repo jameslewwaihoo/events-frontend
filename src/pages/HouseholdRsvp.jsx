@@ -5,19 +5,22 @@ import { apiFetch } from "../api/client.js";
 import SharedRsvp from "./SharedRsvp.jsx";
 import RsvpConfirmation from "./RsvpConfirmation.jsx";
 import HalalMealField from "./HalalMealField.jsx";
+import PublicWishField from "./PublicWishField.jsx";
 
-export default function HouseholdRsvp({ slug, language, closed, sharedSeatLimit }) {
+export default function HouseholdRsvp({ avatarsEnabled, slug, language, closed, sharedSeatLimit, offersWhatsappReceipt, showRemarks = true, showPublicWish = false }) {
   const { hash } = useLocation();
   const token = new URLSearchParams(hash.slice(1)).get("invite");
 
   if (!token || !/^[a-f0-9]{64}$/.test(token)) {
-    return <SharedRsvp key={slug} slug={slug} language={language} closed={closed} seatLimit={sharedSeatLimit} />;
+    return <SharedRsvp key={slug} slug={slug} language={language} closed={closed} seatLimit={sharedSeatLimit}
+      avatarsEnabled={avatarsEnabled} showRemarks={showRemarks} showPublicWish={showPublicWish} offersWhatsappReceipt={offersWhatsappReceipt} />;
   }
 
-  return <HouseholdForm key={slug + ":" + token} slug={slug} token={token} language={language} />;
+  return <HouseholdForm key={slug + ":" + token} slug={slug} token={token} language={language}
+    avatarsEnabled={avatarsEnabled} showRemarks={showRemarks} showPublicWish={showPublicWish} />;
 }
 
-function HouseholdForm({ slug, token, language }) {
+function HouseholdForm({ avatarsEnabled, slug, token, language, showRemarks, showPublicWish }) {
   const t = (text) => translate(language, text);
   const seatsId = useId();
   const [invitation, setInvitation] = useState(null);
@@ -25,6 +28,8 @@ function HouseholdForm({ slug, token, language }) {
   const [seats, setSeats] = useState("1");
   const [halalMeal, setHalalMeal] = useState("");
   const [remarks, setRemarks] = useState("");
+  const [publicWish, setPublicWish] = useState("");
+  const [wishAvatar, setWishAvatar] = useState(null);
   const [editing, setEditing] = useState(false);
   const [loadingError, setLoadingError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -51,6 +56,8 @@ function HouseholdForm({ slug, token, language }) {
         setSeats(String(data.reply?.confirmed_seats || 1));
         setHalalMeal(data.reply?.halal_meal == null ? "" : String(Number(data.reply.halal_meal)));
         setRemarks(data.reply?.remarks ?? "");
+        setPublicWish(data.reply?.public_wish ?? "");
+        setWishAvatar(data.reply?.public_wish_avatar ?? null);
       } catch (error) {
         if (error.name !== "AbortError") setLoadingError("We couldn’t load your invitation. Refresh to try again.");
       }
@@ -63,6 +70,7 @@ function HouseholdForm({ slug, token, language }) {
   async function save(event) {
     event.preventDefault();
     if (saving || !attendance || invitation.closed) return;
+    const whatsappReceipt = !invitation.reply && new FormData(event.currentTarget).has("whatsapp_receipt");
 
     setSaving(true);
     setSaveError("");
@@ -74,13 +82,18 @@ function HouseholdForm({ slug, token, language }) {
           attendance_status: attendance,
           confirmed_seats: attendance === "attending" ? Number(seats) : 0,
           halal_meal: halalMeal || null,
-          remarks: remarks.trim() || null,
+          receipt_language: language ?? "en",
+          whatsapp_receipt: whatsappReceipt,
+          ...(showRemarks ? { remarks: remarks.trim() || null } : {}),
+          ...(showPublicWish ? { public_wish: publicWish.trim() || null, ...(avatarsEnabled ? { avatar: wishAvatar } : {}) } : {}),
         }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Please try again.");
       setInvitation(data);
       setHalalMeal(data.reply?.halal_meal == null ? "" : String(Number(data.reply.halal_meal)));
+      setPublicWish(data.reply?.public_wish ?? "");
+      setWishAvatar(data.reply?.public_wish_avatar ?? null);
       setEditing(false);
     } catch (error) {
       setSaveError(error.message || "We couldn’t save your RSVP. Please try again.");
@@ -104,6 +117,8 @@ function HouseholdForm({ slug, token, language }) {
     setSeats(String(reply.confirmed_seats || 1));
     setHalalMeal(reply.halal_meal == null ? "" : String(Number(reply.halal_meal)));
     setRemarks(reply.remarks ?? "");
+    setPublicWish(reply.public_wish ?? "");
+    setWishAvatar(reply.public_wish_avatar ?? null);
     setSaveError("");
     setEditing(false);
   }
@@ -115,7 +130,7 @@ function HouseholdForm({ slug, token, language }) {
         {showForm && <p className="muted">{language === "zh" ? `为您预留最多 ${invitation.seat_limit} 个座位` : invitation.seat_limit === 1 ? "1 seat reserved" : `Up to ${invitation.seat_limit} seats reserved`}</p>}
       </div>
       {reply && !editing && <div className="household-saved">
-        <RsvpConfirmation reply={reply} language={language} />
+        <RsvpConfirmation reply={reply} language={language} slug={slug} invitationToken={token} />
         {reply.remarks && <p className="muted household-message">{reply.remarks}</p>}
         {!invitation.closed && <button type="button" className="household-edit" onClick={() => setEditing(true)}>{t("Edit response")} <span aria-hidden="true">↗</span></button>}
       </div>}
@@ -149,11 +164,19 @@ function HouseholdForm({ slug, token, language }) {
           )}
           {attending && <HalalMealField language={language} disabled={saving} value={halalMeal}
             onChange={(event) => setHalalMeal(event.target.value)} />}
-          {attendance && (
+          {showPublicWish && <PublicWishField avatarsEnabled={avatarsEnabled} t={t} value={publicWish} avatar={wishAvatar} disabled={saving}
+            onChange={(event) => setPublicWish(event.target.value)} onAvatarChange={setWishAvatar} />}
+          {attendance && showRemarks && (
             <label className="field">
               <span className="field__label">{t("Message for the couple (optional)")}</span>
               <textarea className="input textarea" rows="2" maxLength="1000" value={remarks}
                 onChange={(event) => setRemarks(event.target.value)} disabled={saving} />
+            </label>
+          )}
+          {!reply && invitation.offers_whatsapp_receipt && (
+            <label className="rsvp-receipt-choice">
+              <input type="checkbox" name="whatsapp_receipt" disabled={saving} />
+              <span>{t("Send me an RSVP confirmation on WhatsApp")}</span>
             </label>
           )}
           {saveError && <p className="alert danger" role="alert">{language === "zh" && translatedError === saveError

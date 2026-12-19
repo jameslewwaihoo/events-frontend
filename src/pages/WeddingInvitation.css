@@ -1,5 +1,40 @@
 body:has(.wedding-invitation) { margin: 0; }
 
+.wedding-hero__actions {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.wedding-guestbook-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--wine);
+  font-size: .9rem;
+  font-weight: 700;
+  text-underline-offset: .25em;
+}
+
+.wedding-guestbook-callout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  justify-content: space-between;
+  padding-block: clamp(36px, 6vw, 68px);
+}
+
+.wedding-guestbook-callout h2 {
+  margin: 0;
+  color: var(--wine);
+  font: 400 clamp(38px, 6vw, 60px)/1.05 var(--display);
+}
+
+.wedding-guestbook-callout p { max-width: 54ch; margin: 12px 0 0; color: var(--quiet); }
+.wedding-guestbook-callout a.btn { flex: none; text-decoration: none; }
+
 .wedding-invitation {
   --paper: #f8f5ee;
   --ink: #2b2424;
@@ -82,8 +117,9 @@ body:has(.wedding-invitation) { margin: 0; }
 .wedding-wordmark span { font-size: .74em; margin-inline: .1em; }
 
 .wedding-nav { display: flex; align-items: center; gap: 34px; }
-.wedding-nav button { min-height: 44px; font-size: .875rem; font-weight: 650; padding: 8px 2px; }
-.wedding-nav button:hover { color: var(--wine); text-decoration: underline; text-underline-offset: .3em; }
+.wedding-nav :is(button, .wedding-nav__wishes) { min-height: 44px; font-size: .875rem; font-weight: 650; padding: 8px 2px; }
+.wedding-nav :is(button, .wedding-nav__wishes):hover { color: var(--wine); text-decoration: underline; text-underline-offset: .3em; }
+.wedding-nav__wishes { display: inline-flex; align-items: center; box-sizing: border-box; color: inherit; text-decoration: none; }
 
 .wedding-nav .wedding-music {
   min-width: 42px;
@@ -128,16 +164,6 @@ body:has(.wedding-invitation) { margin: 0; }
 }
 
 .wedding-hero__copy { padding-block: 28px; }
-
-.wedding-hero__copy::before {
-  content: "";
-  display: block;
-  width: 34px;
-  height: 7px;
-  margin-bottom: 20px;
-  background: var(--control-line);
-  clip-path: polygon(0 50%, 3.5px 0, 6.5px 43%, 100% 43%, 100% 57%, 6.5px 57%, 3.5px 100%);
-}
 
 .wedding-hero h1 {
   margin: 0;
@@ -515,6 +541,8 @@ body:has(.wedding-invitation) { margin: 0; }
 }
 .household-attendance__choices label:has(:checked) { border-color: var(--wine); background: var(--blush); }
 .household-attendance__choices input { margin: 0; accent-color: var(--wine); }
+.rsvp-receipt-choice { display: flex; align-items: baseline; gap: 8px; }
+.rsvp-receipt-choice input { margin: 0; accent-color: var(--wine); }
 .household-action { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .household-seats { display: grid; grid-template-columns: 44px minmax(60px, 92px) 44px; gap: 6px; }
 .household-seats button {
@@ -532,7 +560,17 @@ body:has(.wedding-invitation) { margin: 0; }
 .household-seats .input::-webkit-inner-spin-button { appearance: none; }
 .household-edit { justify-self: start; border: none; background: transparent; color: var(--wine); padding: 5px 0; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
 .wedding-reply__card .input { width: 100%; min-height: 44px; caret-color: var(--wine); padding: 10px 12px; border: 1px solid var(--control-line); border-radius: var(--field-radius); color: var(--ink); background: #fffdf8; font: inherit; }
+.wedding-reply__card .input:focus {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--deep-wine);
+}
 .wedding-reply__card .textarea { resize: vertical; }
+
+@media (any-pointer: coarse) {
+  .wedding-reply__card .input { font-size: max(16px, 1em); }
+}
+
 .wedding-invitation .btn.primary {
   display: inline-flex;
   align-items: center;
@@ -586,7 +624,6 @@ body:has(.wedding-invitation) { margin: 0; }
   .wedding-details__inner { grid-template-columns: minmax(0, 1fr); gap: 27px; }
   .wedding-hero { padding-block: 36px 30px; }
   .wedding-hero__copy { padding: 0; }
-  .wedding-hero__copy::before { margin-bottom: 16px; }
   .wedding-hero h1 { font-size: clamp(52px, 17vw, 91px); }
   .wedding-hero__date { margin-top: 20px; padding-top: 10px; }
   .wedding-invitation .wedding-hero__reply { margin-top: 16px; }
@@ -629,7 +666,7 @@ body:has(.wedding-invitation) { margin: 0; }
 @media (max-width: 400px) {
   .wedding-header__inner { gap: 8px; }
   .wedding-nav { gap: 9px; }
-  .wedding-nav button { font-size: .75rem; white-space: nowrap; }
+  .wedding-nav :is(button, .wedding-nav__wishes) { font-size: .75rem; white-space: nowrap; }
   .wedding-nav .wedding-language { padding-left: 8px; }
   .wedding-nav .wedding-music { min-width: 36px; }
 }
@@ -642,6 +679,22 @@ body:has(.wedding-invitation) { margin: 0; }
   .wedding-nav:has(.wedding-music) .wedding-nav__reply .wedding-arrow { display: none; }
   .wedding-wordmark { font-size: 29px; }
   .wedding-nav .wedding-nav__reply { padding-inline: 8px; }
+  .wedding-invitation--main .wedding-nav { column-gap: 2px; }
+  .wedding-invitation--main .wedding-nav :is(button, .wedding-nav__wishes) { padding-inline: 0; }
+  .wedding-invitation--main .wedding-nav .wedding-nav__reply { padding-inline: 7px; }
+  .wedding-invitation--main .wedding-nav .wedding-language { padding-inline-start: 5px; }
+}
+
+@media (max-width: 520px) {
+  .wedding-invitation--main { --masthead-height: 96px; }
+  .wedding-invitation--main .wedding-header__inner {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    width: calc(100% - 20px);
+  }
+  .wedding-invitation--main .wedding-nav { justify-content: center; flex-wrap: wrap; row-gap: 0; }
+  .wedding-invitation--main .wedding-nav :is(button, .wedding-nav__wishes) { font-size: .75rem; white-space: nowrap; }
 }
 
 .wedding-slideshow { width: 100%; }
